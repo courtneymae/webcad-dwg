@@ -1,20 +1,20 @@
-# WebCAD DWG converter
+# SteelOps DWG converter
 
 Turns AutoCAD **.dwg** drawings into **.dxf** files, in your browser, so that
-[WebCAD](https://github.com/courtneymae/WebCAD) (or any other CAD program) can open them. Nothing is
+[SteelOps](https://steelops.io) (or any other CAD program) can open them. Nothing is
 uploaded: the conversion runs on your own computer with
 [GNU LibreDWG](https://www.gnu.org/software/libredwg/) compiled to WebAssembly.
 
 **Use it:** https://courtneymae.github.io/webcad-dwg/ — choose a .dwg, download the .dxf.
-When WebCAD opens this page for you, the converted drawing is sent straight back to the WebCAD tab.
+When SteelOps opens this page for you, the converted drawing is sent straight back to the SteelOps tab.
 
 Reads Release 14 (1997) through the newest AutoCAD files. Older drawings (AutoCAD 12/13) need a
 "save as R14 or DXF" in AutoCAD first.
 
 ## Why a separate program
 
-LibreDWG is licensed under the GNU GPL v3. WebCAD's own code is not published under the GPL, so the DWG
-reader lives here, as its own free program, and WebCAD only opens the DXF it produces.
+LibreDWG is licensed under the GNU GPL v3. SteelOps's own code is not published under the GPL, so the DWG
+reader lives here, as its own free program, and SteelOps only opens the DXF it produces.
 
 ## Files
 
@@ -37,10 +37,10 @@ npm run serve     # http://localhost:8080
 
 To publish: GitHub Pages, branch `main`, folder `/ (root)`.
 
-## Talking to WebCAD
+## Talking to SteelOps (formerly WebCAD)
 
-WebCAD opens `index.html?return=<its origin>` in a new tab. After each conversion the page calls
-`window.opener.postMessage({ type: "webcad-dxf", name, text }, origin)`; WebCAD checks the message
+SteelOps opens `index.html?return=<its origin>` in a new tab. After each conversion the page calls
+`window.opener.postMessage({ type: "webcad-dxf", name, text }, origin)`; SteelOps checks the message
 comes from this page's origin and opens the drawing.
 
 ## License
