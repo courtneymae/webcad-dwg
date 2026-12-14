@@ -1,0 +1,19 @@
+{
+  "name": "webcad-dwg",
+  "version": "1.0.0",
+  "private": true,
+  "description": "WebCAD DWG converter: turns AutoCAD .dwg files into .dxf in your browser, using GNU LibreDWG compiled to WebAssembly.",
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node test/convert.test.mjs",
+    "serve": "python3 -m http.server 8080"
+  },
+  "dependencies": {
+    "@mlightcad/libredwg-web": "0.9.11"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

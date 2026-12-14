@@ -1,0 +1,127 @@
+<!doctype html>
+<!--
+  WebCAD DWG converter. Free software under the GNU GPL v3 or later (see LICENSE).
+  Static files only: index.html, converter.js (built from src/convert.js by `npm run build`) and
+  libredwg-web.wasm. Open it from any web server, or from GitHub Pages.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Turn AutoCAD .dwg drawings into .dxf files in your browser. Free, open source, nothing is uploaded." />
+    <title>WebCAD DWG converter</title>
+    <style>
+      :root { color-scheme: dark; }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: #020617; color: #e2e8f0; font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+      main { max-width: 720px; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
+      h1 { font-size: 2rem; margin: 0 0 0.3rem; }
+      h1 span { color: #38bdf8; }
+      .lead { color: #cbd5e1; margin: 0 0 1.5rem; }
+      .drop { border: 2px dashed #334155; border-radius: 16px; padding: 2.2rem 1.5rem; text-align: center; background: #0f172a; cursor: pointer; }
+      .drop.over { border-color: #38bdf8; background: #0c1a33; }
+      .drop input { display: none; }
+      .btn { display: inline-block; background: #0284c7; color: #fff; border: 0; text-decoration: none; padding: 0.75rem 1.3rem; border-radius: 10px; font-weight: 700; font-size: 1.05rem; cursor: pointer; }
+      .btn:hover { background: #0369a1; }
+      .btn.alt { background: #1e293b; font-size: 0.95rem; padding: 0.55rem 1rem; }
+      .muted { color: #94a3b8; font-size: 0.92rem; }
+      .card { background: #0f172a; border: 1px solid #1e293b; border-radius: 12px; padding: 1rem 1.25rem; margin-top: 1rem; }
+      .card h2 { margin: 0 0 0.4rem; font-size: 1.05rem; }
+      .ok { color: #4ade80; }
+      .bad { color: #f87171; }
+      .row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin-top: 0.6rem; }
+      footer { margin-top: 2.5rem; color: #94a3b8; font-size: 0.9rem; }
+      a { color: #7dd3fc; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1><span>WebCAD</span> DWG converter</h1>
+      <p class="lead">Turns an AutoCAD <b>.dwg</b> drawing into a <b>.dxf</b> file that WebCAD (and most other CAD programs) can open. It runs entirely in your browser: the file never leaves your computer.</p>
+
+      <label class="drop" id="drop">
+        <input type="file" id="file" accept=".dwg" multiple />
+        <div style="font-size: 1.1rem; font-weight: 600">Choose a .dwg file</div>
+        <div class="muted">or drop it here. Release 14 (1997) through the newest AutoCAD.</div>
+      </label>
+      <p class="muted" id="status">Loading the converter (about 8 MB, once)…</p>
+      <div id="results"></div>
+
+      <div class="card" id="back" hidden>
+        <h2>Back to WebCAD</h2>
+        <p class="muted" style="margin: 0">This page was opened from WebCAD. Converted drawings are sent straight back to that tab; switch to it when you are done.</p>
+      </div>
+
+      <footer>
+        Free software under the <a href="LICENSE">GNU GPL v3 or later</a>. Built on <a href="https://www.gnu.org/software/libredwg/">GNU LibreDWG</a> compiled to WebAssembly by <a href="https://github.com/mlightcad/libredwg-web">libredwg-web</a> (<a href="THIRD-PARTY.txt">details</a>). <a href="https://github.com/courtneymae/webcad-dwg">Source code</a>. Drawings older than Release 14 need a "save as R14 or DXF" in AutoCAD first.
+      </footer>
+    </main>
+    <script type="module">
+      import { dwgToDxf, dwgVersion, load } from "./converter.js";
+
+      const $ = (id) => document.getElementById(id);
+      const status = (html, cls) => { $("status").innerHTML = html; $("status").className = "muted " + (cls || ""); };
+
+      // Opened from WebCAD? Then ?return=<its origin> says where converted drawings go back to.
+      const params = new URLSearchParams(location.search);
+      let returnTo = null;
+      try {
+        const o = new URL(params.get("return") || "");
+        if (/^https?:$/.test(o.protocol)) returnTo = o.origin;
+      } catch {}
+      const canReturn = () => !!(returnTo && window.opener && !window.opener.closed);
+      if (canReturn()) $("back").hidden = false;
+
+      const sendBack = (name, text) => {
+        if (!canReturn()) return false;
+        window.opener.postMessage({ type: "webcad-dxf", name, text }, returnTo);
+        return true;
+      };
+
+      load().then(() => status("Ready. Nothing you convert is uploaded anywhere."), (e) => status(`The converter could not load: ${e.message}`, "bad"));
+
+      async function convert(file) {
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `<h2>${escapeHtml(file.name)}</h2><p class="muted">Converting…</p>`;
+        $("results").prepend(card);
+        try {
+          const buffer = await file.arrayBuffer();
+          const version = await dwgVersion(buffer);
+          const t0 = performance.now();
+          const dxf = await dwgToDxf(buffer);
+          const dxfName = file.name.replace(/\.dwg$/i, "") + ".dxf";
+          const blob = new Blob([dxf], { type: "application/dxf" });
+          const url = URL.createObjectURL(blob);
+          const sent = sendBack(dxfName, dxf);
+          card.innerHTML = `<h2>${escapeHtml(file.name)}</h2>
+            <p class="muted"><span class="ok">Converted</span> · ${escapeHtml(version || "AutoCAD")} · ${(blob.size / 1024).toFixed(0)} KB of DXF in ${((performance.now() - t0) / 1000).toFixed(1)} s${sent ? ' · <span class="ok">sent to WebCAD</span>' : ""}</p>
+            <div class="row"></div>`;
+          const row = card.querySelector(".row");
+          const dl = document.createElement("a");
+          dl.className = "btn"; dl.href = url; dl.download = dxfName; dl.textContent = `Download ${dxfName}`;
+          row.appendChild(dl);
+          if (canReturn()) {
+            const again = document.createElement("button");
+            again.className = "btn alt"; again.textContent = "Send to WebCAD again";
+            again.onclick = () => { sendBack(dxfName, dxf); again.textContent = "Sent"; };
+            row.appendChild(again);
+          }
+          const hint = document.createElement("span");
+          hint.className = "muted";
+          hint.textContent = sent ? "Switch back to the WebCAD tab." : "Open the .dxf in WebCAD with Open, or drag it onto the window.";
+          row.appendChild(hint);
+        } catch (e) {
+          card.innerHTML = `<h2>${escapeHtml(file.name)}</h2><p class="bad">${escapeHtml(e.message || String(e))}</p>`;
+        }
+      }
+      const escapeHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+      $("file").addEventListener("change", (e) => { for (const f of e.target.files) convert(f); e.target.value = ""; });
+      const drop = $("drop");
+      for (const ev of ["dragenter", "dragover"]) drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); });
+      for (const ev of ["dragleave", "drop"]) drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove("over"); });
+      drop.addEventListener("drop", (e) => { for (const f of e.dataTransfer.files) convert(f); });
+    </script>
+  </body>
+</html>

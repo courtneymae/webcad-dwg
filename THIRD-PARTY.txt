@@ -1,0 +1,4 @@
+libredwg-web.wasm and part of converter.js are GNU LibreDWG (https://www.gnu.org/software/libredwg/)
+compiled to WebAssembly by @mlightcad/libredwg-web 0.9.11 (https://github.com/mlightcad/libredwg-web),
+both GPL-3.0-or-later. The exact source: npm package @mlightcad/libredwg-web@0.9.11 and the
+LibreDWG release it was built from (see that project's README).
